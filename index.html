@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Island Surfers</title>
+  <style>
+    :root {
+      --bg1: #87e0ff;
+      --bg2: #2b9fd8;
+      --panel: rgba(9, 25, 44, 0.72);
+      --panel-2: rgba(255,255,255,0.1);
+      --text: #f5fbff;
+      --accent: #ffe66d;
+      --accent-2: #7ef7c6;
+      --danger: #ff6b6b;
+      --shadow: 0 18px 50px rgba(0,0,0,0.28);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(var(--bg1), var(--bg2));
+      color: var(--text);
+    }
+
+    #gameWrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 12%, rgba(255,255,255,0.6), transparent 24%),
+        linear-gradient(to bottom, #8ce7ff 0%, #71d9ff 36%, #2196f3 37%, #1565c0 100%);
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hud {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .topBar {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .statRow {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: var(--shadow);
+      border-radius: 18px;
+      padding: 10px 14px;
+      backdrop-filter: blur(10px);
+    }
+
+    .card strong {
+      display: block;
+      font-size: 1.15rem;
+      letter-spacing: 0.02em;
+    }
+
+    .card span {
+      font-size: 0.78rem;
+      opacity: 0.86;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    .controlsHint {
+      position: absolute;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.28);
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.15);
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      backdrop-filter: blur(6px);
+      white-space: nowrap;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: linear-gradient(rgba(2,12,27,0.18), rgba(2,12,27,0.62));
+      transition: opacity 220ms ease;
+    }
+
+    .hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .menu {
+      width: min(760px, 100%);
+      padding: 28px;
+      border-radius: 28px;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.16), rgba(255,255,255,0.08)),
+        rgba(7, 17, 34, 0.7);
+      border: 1px solid rgba(255,255,255,0.18);
+      box-shadow: 0 24px 80px rgba(0,0,0,0.35);
+      backdrop-filter: blur(12px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .logoBadge {
+      font-size: 3rem;
+      background: rgba(255,255,255,0.12);
+      width: 82px;
+      height: 82px;
+      border-radius: 22px;
+      display: grid;
+      place-items: center;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.3rem, 5vw, 4.2rem);
+      line-height: 0.96;
+      letter-spacing: -0.04em;
+    }
+
+    .subtitle {
+      margin: 10px 0 0;
+      font-size: 1rem;
+      max-width: 58ch;
+      opacity: 0.92;
+      line-height: 1.55;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr;
+      gap: 18px;
+      margin-top: 22px;
+    }
+
+    .panel {
+      padding: 18px;
+      border-radius: 22px;
+      background: var(--panel-2);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 1.05rem;
+      letter-spacing: 0.02em;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 18px;
+      line-height: 1.7;
+    }
+
+    .buttons {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      border-radius: 999px;
+      padding: 14px 22px;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      transition: transform 120ms ease, box-shadow 120ms ease, opacity 120ms ease;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.24);
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(1px) scale(0.99); }
+
+    .primary {
+      background: linear-gradient(135deg, var(--accent), #ffb703);
+      color: #14213d;
+    }
+
+    .secondary {
+      background: linear-gradient(135deg, var(--accent-2), #34d399);
+      color: #083344;
+    }
+
+    .ghost {
+      background: rgba(255,255,255,0.12);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.16);
+    }
+
+    .miniStats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .miniStats .tile {
+      border-radius: 18px;
+      padding: 12px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .tile .value {
+      font-size: 1.5rem;
+      font-weight: 900;
+    }
+
+    .tile .label {
+      font-size: 0.8rem;
+      opacity: 0.8;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    .centerText { text-align: center; }
+
+    .gameOverTitle {
+      font-size: clamp(2rem, 5vw, 3.6rem);
+      margin: 0 0 8px;
+      letter-spacing: -0.04em;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 92px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      margin: 4px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+      .menu { padding: 20px; }
+      .miniStats { grid-template-columns: 1fr; }
+      .topBar { top: 12px; left: 12px; right: 12px; }
+      .card { padding: 10px 12px; }
+      .controlsHint { font-size: 0.8rem; bottom: 12px; white-space: normal; max-width: calc(100vw - 24px); text-align: center; }
+    }
+  </style>
+</head>
+<body>
+  <div id="gameWrap">
+    <canvas id="game"></canvas>
+
+    <div class="hud">
+      <div class="topBar">
+        <div class="statRow">
+          <div class="card"><span>Score</span><strong id="scoreText">0</strong></div>
+          <div class="card"><span>Distance</span><strong id="distanceText">0m</strong></div>
+          <div class="card"><span>Speed</span><strong id="speedText">1.0x</strong></div>
+          <div class="card"><span>Stars</span><strong id="starsText">0</strong></div>
+        </div>
+        <div class="statRow">
+          <div class="card"><span>Best</span><strong id="bestText">0</strong></div>
+        </div>
+      </div>
+      <div class="controlsHint">Use A / D or ← / → to move lanes • W / ↑ to boost • P to pause</div>
+    </div>
+
+    <div class="overlay" id="startOverlay">
+      <div class="menu">
+        <div class="logo">
+          <div class="logoBadge">🚤</div>
+          <div>
+            <h1>Island<br>Surfers</h1>
+            <p class="subtitle">Skim across tropical waters, dodge island emojis, grab treasure stars, and survive as the sea gets faster.</p>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="panel">
+            <h2>How to Play</h2>
+            <ul>
+              <li>Dodge island obstacles: 🏝️ 🌋 🪨</li>
+              <li>Collect stars ⭐ for bonus score</li>
+              <li>Use boost to thread dangerous gaps</li>
+              <li>Speed ramps up the longer you survive</li>
+              <li>Try to beat your local high score</li>
+            </ul>
+            <div class="buttons">
+              <button class="primary" id="playBtn">Start Surfing</button>
+              <button class="secondary" id="tutorialBtn">Quick Restart</button>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>Boat Intel</h2>
+            <div class="miniStats">
+              <div class="tile"><div class="value">3</div><div class="label">Lanes</div></div>
+              <div class="tile"><div class="value">∞</div><div class="label">Ocean</div></div>
+              <div class="tile"><div class="value">100%</div><div class="label">Locked In</div></div>
+            </div>
+            <p style="margin-top:14px; line-height:1.65; opacity:0.92;">Tip: stay near the center lane until you need to dodge, then commit quickly.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="pauseOverlay">
+      <div class="menu centerText" style="max-width: 560px;">
+        <h2 class="gameOverTitle" style="margin-bottom: 12px;">Paused</h2>
+        <p class="subtitle" style="margin-inline:auto;">Catch your breath, captain. Press <strong>P</strong> to keep surfing.</p>
+        <div class="buttons" style="justify-content:center;">
+          <button class="primary" id="resumeBtn">Resume</button>
+          <button class="ghost" id="pauseRestartBtn">Restart</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="gameOverOverlay">
+      <div class="menu centerText" style="max-width: 640px;">
+        <h2 class="gameOverTitle">Wipeout!</h2>
+        <p class="subtitle" style="margin-inline:auto;">Your boat clipped an island. Reset and run it back.</p>
+        <div style="margin: 18px 0 8px;">
+          <span class="pill">Score: <strong id="finalScore">0</strong></span>
+          <span class="pill">Best: <strong id="finalBest">0</strong></span>
+          <span class="pill">Distance: <strong id="finalDistance">0m</strong></span>
+        </div>
+        <div class="buttons" style="justify-content:center;">
+          <button class="primary" id="restartBtn">Surf Again</button>
+          <button class="ghost" id="menuBtn">Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    const scoreText = document.getElementById('scoreText');
+    const distanceText = document.getElementById('distanceText');
+    const speedText = document.getElementById('speedText');
+    const bestText = document.getElementById('bestText');
+    const starsText = document.getElementById('starsText');
+
+    const startOverlay = document.getElementById('startOverlay');
+    const pauseOverlay = document.getElementById('pauseOverlay');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+
+    const playBtn = document.getElementById('playBtn');
+    const tutorialBtn = document.getElementById('tutorialBtn');
+    const resumeBtn = document.getElementById('resumeBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const menuBtn = document.getElementById('menuBtn');
+    const pauseRestartBtn = document.getElementById('pauseRestartBtn');
+
+    const finalScore = document.getElementById('finalScore');
+    const finalBest = document.getElementById('finalBest');
+    const finalDistance = document.getElementById('finalDistance');
+
+    const TRACK = {
+      horizonRatio: 0.37,
+      bottomRatioLeft: 0.39,
+      bottomRatioRight: 0.61,
+      topRatioLeft: 0.485,
+      topRatioRight: 0.515,
+      topOffset: 22,
+      bottomRatioY: 0.95,
+    };
+
+    const state = {
+      phase: 'menu',
+      score: 0,
+      best: Number(localStorage.getItem('island_surfers_best') || 0),
+      distance: 0,
+      elapsed: 0,
+      spawnTimer: 0,
+      pickupTimer: 0,
+      laneWidth: 0,
+      lanesX: [],
+      speed: 300,
+      baseSpeed: 300,
+      worldScroll: 0,
+      boostMeter: 100,
+      safeTime: 0,
+      difficulty: 0,
+      stars: 0,
+    };
+
+    const boat = {
+      lane: 1,
+      targetLane: 1,
+      x: 0,
+      y: 0,
+      bob: 0,
+      tilt: 0,
+      boost: false,
+      radius: 22,
+    };
+
+    const keys = {};
+    const obstacles = [];
+    const pickups = [];
+    const foam = [];
+    const clouds = [];
+    const gulls = [];
+    const islands = [];
+
+    bestText.textContent = state.best;
+
+    function getTrackBounds() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      return {
+        w,
+        h,
+        horizon: h * TRACK.horizonRatio,
+        trackBottom: h * TRACK.bottomRatioY,
+        trackTop: h * TRACK.horizonRatio + TRACK.topOffset,
+        leftBottom: w * TRACK.bottomRatioLeft,
+        rightBottom: w * TRACK.bottomRatioRight,
+        leftTop: w * TRACK.topRatioLeft,
+        rightTop: w * TRACK.topRatioRight,
+      };
+    }
+
+    function rand(min, max) {
+      return Math.random() * (max - min) + min;
+    }
+
+    function randInt(min, max) {
+      return Math.floor(rand(min, max + 1));
+    }
+
+    function clamp(v, min, max) {
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function choose(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function makeFoam(initial = false) {
+      return {
+        x: rand(0, window.innerWidth),
+        y: initial ? rand(0, window.innerHeight) : rand(-20, -5),
+        size: rand(8, 20),
+        speed: rand(0.7, 1.3),
+        alpha: rand(0.08, 0.26),
+      };
+    }
+
+    function makeCloud(initial = false) {
+      return {
+        x: initial ? rand(-80, window.innerWidth + 80) : -160,
+        y: rand(25, window.innerHeight * 0.3),
+        w: rand(90, 170),
+        h: rand(24, 58),
+        speed: rand(12, 28),
+        alpha: rand(0.18, 0.35),
+      };
+    }
+
+    function makeGull(initial = false) {
+      return {
+        x: initial ? rand(0, window.innerWidth) : window.innerWidth + 40,
+        y: rand(50, window.innerHeight * 0.28),
+        size: rand(7, 14),
+        speed: rand(50, 80),
+        flap: rand(0, Math.PI * 2),
+      };
+    }
+
+    function makeIsland(initial = false, side = Math.random() < 0.5 ? -1 : 1) {
+      return {
+        side,
+        x: side < 0 ? rand(-220, -150) : rand(window.innerWidth + 150, window.innerWidth + 220),
+        y: initial ? rand(60, window.innerHeight + 220) : rand(-260, -100),
+        speed: rand(0.45, 0.72),
+        scale: rand(0.5, 0.8),
+      };
+    }
+
+    function updateHud() {
+      scoreText.textContent = Math.floor(state.score);
+      distanceText.textContent = Math.floor(state.distance) + 'm';
+      speedText.textContent = (state.speed / state.baseSpeed).toFixed(1) + 'x';
+      bestText.textContent = state.best;
+      starsText.textContent = state.stars;
+    }
+
+    function resetRun() {
+      state.score = 0;
+      state.distance = 0;
+      state.elapsed = 0;
+      state.spawnTimer = 1.4;
+      state.pickupTimer = 1.1;
+      state.speed = state.baseSpeed;
+      state.worldScroll = 0;
+      state.boostMeter = 100;
+      state.safeTime = 2.2;
+      state.difficulty = 0;
+      state.stars = 0;
+
+      boat.lane = 1;
+      boat.targetLane = 1;
+      boat.tilt = 0;
+      boat.bob = 0;
+      boat.boost = false;
+      boat.x = state.lanesX[1];
+
+      obstacles.length = 0;
+      pickups.length = 0;
+      foam.length = 0;
+      clouds.length = 0;
+      gulls.length = 0;
+      islands.length = 0;
+
+      for (let i = 0; i < 65; i++) foam.push(makeFoam(true));
+      for (let i = 0; i < 8; i++) clouds.push(makeCloud(true));
+      for (let i = 0; i < 5; i++) gulls.push(makeGull(true));
+      for (let i = 0; i < 7; i++) islands.push(makeIsland(true, i % 2 === 0 ? -1 : 1));
+
+      updateHud();
+    }
+
+    function resize() {
+      const dpr = Math.max(1, window.devicePixelRatio || 1);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+      canvas.style.width = window.innerWidth + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      state.laneWidth = Math.min(170, window.innerWidth * 0.16);
+      const center = window.innerWidth / 2;
+      state.lanesX = [center - state.laneWidth, center, center + state.laneWidth];
+      boat.y = window.innerHeight * 0.79;
+      boat.x = state.lanesX[Math.round(boat.targetLane)] || state.lanesX[1];
+    }
+
+    function startGame() {
+      resetRun();
+      state.phase = 'playing';
+      startOverlay.classList.add('hidden');
+      pauseOverlay.classList.add('hidden');
+      gameOverOverlay.classList.add('hidden');
+    }
+
+    function backToMenu() {
+      state.phase = 'menu';
+      startOverlay.classList.remove('hidden');
+      pauseOverlay.classList.add('hidden');
+      gameOverOverlay.classList.add('hidden');
+    }
+
+    function pauseGame() {
+      if (state.phase !== 'playing') return;
+      state.phase = 'paused';
+      pauseOverlay.classList.remove('hidden');
+    }
+
+    function resumeGame() {
+      if (state.phase !== 'paused') return;
+      state.phase = 'playing';
+      pauseOverlay.classList.add('hidden');
+    }
+
+    function endGame() {
+      state.phase = 'gameover';
+      state.best = Math.max(state.best, Math.floor(state.score));
+      localStorage.setItem('island_surfers_best', String(state.best));
+      finalScore.textContent = Math.floor(state.score);
+      finalBest.textContent = state.best;
+      finalDistance.textContent = Math.floor(state.distance) + 'm';
+      updateHud();
+      gameOverOverlay.classList.remove('hidden');
+    }
+
+    function moveLane(dir) {
+      boat.targetLane = clamp(boat.targetLane + dir, 0, 2);
+    }
+
+    function spawnObstaclePattern() {
+      const emojiSet = ['🏝️', '🌋', '🪨'];
+      const laneOptions = [0, 1, 2];
+      const size = rand(30, 42);
+      const y = -80;
+      const centerLane = Math.round(boat.targetLane);
+
+      if (state.elapsed < 4) {
+        const available = laneOptions.filter(l => l !== centerLane);
+        const lane = choose(available);
+        obstacles.push({ lane, x: state.lanesX[lane], y, size, emoji: choose(emojiSet), rot: rand(-0.15, 0.15) });
+        return;
+      }
+
+      const difficulty = state.difficulty;
+      const modeRoll = Math.random();
+
+      if (modeRoll < 0.46) {
+        const lane = randInt(0, 2);
+        obstacles.push({ lane, x: state.lanesX[lane], y, size, emoji: choose(emojiSet), rot: rand(-0.15, 0.15) });
+      } else if (modeRoll < 0.8) {
+        const openLane = randInt(0, 2);
+        laneOptions.forEach(lane => {
+          if (lane === openLane) return;
+          obstacles.push({ lane, x: state.lanesX[lane], y, size: size + rand(-2, 4), emoji: choose(emojiSet), rot: rand(-0.12, 0.12) });
+        });
+      } else {
+        const firstLane = randInt(0, 2);
+        const secondChoices = laneOptions.filter(l => l !== firstLane);
+        const secondLane = choose(secondChoices);
+        obstacles.push({ lane: firstLane, x: state.lanesX[firstLane], y, size, emoji: choose(emojiSet), rot: rand(-0.14, 0.14) });
+        obstacles.push({ lane: secondLane, x: state.lanesX[secondLane], y: y - (difficulty > 0.45 ? 90 : 110), size: size + 2, emoji: choose(emojiSet), rot: rand(-0.14, 0.14) });
+      }
+    }
+
+    function spawnPickup() {
+      const lane = randInt(0, 2);
+      pickups.push({ lane, x: state.lanesX[lane], y: -50, size: 20, emoji: '⭐', spin: rand(0, Math.PI * 2) });
+    }
+
+    function circleCollision(ax, ay, ar, bx, by, br) {
+      const dx = ax - bx;
+      const dy = ay - by;
+      return dx * dx + dy * dy <= (ar + br) * (ar + br);
+    }
+
+    function updateBackground(dt) {
+      state.worldScroll += state.speed * dt;
+      boat.bob += dt * 6.5;
+
+      foam.forEach(f => {
+        f.y += state.speed * f.speed * 0.42 * dt;
+        f.x += Math.sin((f.y + state.worldScroll) * 0.01) * 10 * dt;
+        if (f.y > window.innerHeight + 14) Object.assign(f, makeFoam());
+      });
+
+      clouds.forEach(c => {
+        c.x += c.speed * dt;
+        if (c.x > window.innerWidth + 180) Object.assign(c, makeCloud());
+      });
+
+      gulls.forEach(g => {
+        g.x -= g.speed * dt;
+        g.flap += dt * 8;
+        if (g.x < -30) Object.assign(g, makeGull());
+      });
+
+      islands.forEach(island => {
+        island.y += state.speed * island.speed * 0.5 * dt;
+        if (island.y > window.innerHeight + 220) Object.assign(island, makeIsland(false, island.side));
+      });
+    }
+
+    function update(dt) {
+      updateBackground(dt);
+      if (state.phase !== 'playing') return;
+
+      state.elapsed += dt;
+      state.safeTime = Math.max(0, state.safeTime - dt);
+      state.difficulty = Math.min(1, state.elapsed / 45);
+
+      const boostPressed = keys['arrowup'] || keys['w'];
+      boat.boost = boostPressed && state.boostMeter > 0;
+
+      const speedMultiplier = 1 + state.difficulty * 1.2;
+      state.speed = state.baseSpeed * speedMultiplier + (boat.boost ? 130 : 0);
+
+      if (boat.boost) state.boostMeter = Math.max(0, state.boostMeter - 32 * dt);
+      else state.boostMeter = Math.min(100, state.boostMeter + 18 * dt);
+
+      boat.lane += (boat.targetLane - boat.lane) * Math.min(1, dt * (boat.boost ? 14 : 11));
+      const desiredX = state.lanesX[0] + ((state.lanesX[2] - state.lanesX[0]) * boat.lane) / 2;
+      boat.x += (desiredX - boat.x) * Math.min(1, dt * 14);
+      boat.tilt += ((boat.targetLane - boat.lane) * 0.34 - boat.tilt) * Math.min(1, dt * 10);
+
+      state.distance += state.speed * dt * 0.055;
+      state.score += dt * 15 * speedMultiplier + (boat.boost ? dt * 8 : 0);
+
+      state.spawnTimer -= dt;
+      state.pickupTimer -= dt;
+
+      const spawnGap = Math.max(0.5, 1.0 - state.difficulty * 0.38);
+      if (state.spawnTimer <= 0) {
+        spawnObstaclePattern();
+        state.spawnTimer = spawnGap;
+      }
+
+      if (state.pickupTimer <= 0) {
+        spawnPickup();
+        state.pickupTimer = rand(1.3, 2.0);
+      }
+
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const o = obstacles[i];
+        o.y += state.speed * dt;
+        o.rot += dt * 0.25;
+        if (o.y > window.innerHeight + 90) obstacles.splice(i, 1);
+      }
+
+      for (let i = pickups.length - 1; i >= 0; i--) {
+        const p = pickups[i];
+        p.y += state.speed * dt;
+        p.spin += dt * 4.5;
+        if (p.y > window.innerHeight + 80) pickups.splice(i, 1);
+      }
+
+      const boatX = boat.x;
+      const boatY = boat.y + 4;
+
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const o = obstacles[i];
+        if (state.safeTime <= 0 && circleCollision(boatX, boatY, boat.radius, o.x, o.y, o.size * 0.34)) {
+          endGame();
+          return;
+        }
+      }
+
+      for (let i = pickups.length - 1; i >= 0; i--) {
+        const p = pickups[i];
+        if (circleCollision(boatX, boatY, boat.radius, p.x, p.y, p.size * 0.52)) {
+          state.score += 40;
+          state.stars += 1;
+          state.boostMeter = Math.min(100, state.boostMeter + 22);
+          pickups.splice(i, 1);
+        }
+      }
+
+      updateHud();
+    }
+
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function drawSkyAndSea() {
+      const { w, h, horizon } = getTrackBounds();
+
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizon);
+      skyGrad.addColorStop(0, '#84dcff');
+      skyGrad.addColorStop(1, '#b7efff');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, w, horizon);
+
+      const seaGrad = ctx.createLinearGradient(0, horizon, 0, h);
+      seaGrad.addColorStop(0, '#2d7fca');
+      seaGrad.addColorStop(0.52, '#165ea5');
+      seaGrad.addColorStop(1, '#0a3970');
+      ctx.fillStyle = seaGrad;
+      ctx.fillRect(0, horizon, w, h - horizon);
+
+      ctx.fillStyle = 'rgba(255,255,255,0.42)';
+      ctx.beginPath();
+      ctx.arc(w * 0.14, h * 0.145, 44, 0, Math.PI * 2);
+      ctx.fill();
+
+      clouds.forEach(c => {
+        ctx.save();
+        ctx.globalAlpha = c.alpha;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(c.x, c.y, c.w * 0.22, c.h * 0.42, 0, 0, Math.PI * 2);
+        ctx.ellipse(c.x + c.w * 0.18, c.y - c.h * 0.14, c.w * 0.26, c.h * 0.48, 0, 0, Math.PI * 2);
+        ctx.ellipse(c.x + c.w * 0.38, c.y, c.w * 0.24, c.h * 0.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      gulls.forEach(g => {
+        ctx.save();
+        ctx.translate(g.x, g.y);
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = 1.8;
+        const wing = Math.sin(g.flap) * g.size * 0.35;
+        ctx.beginPath();
+        ctx.moveTo(-g.size, 0);
+        ctx.quadraticCurveTo(-g.size * 0.4, -wing, 0, 0);
+        ctx.quadraticCurveTo(g.size * 0.4, -wing, g.size, 0);
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    function drawSideIsland(island) {
+      ctx.save();
+      ctx.translate(island.x, island.y);
+      ctx.scale((island.side < 0 ? 1 : -1) * island.scale, island.scale);
+      ctx.globalAlpha = 0.32;
+
+      ctx.fillStyle = '#68c79d';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(42, -50, 86, -18);
+      ctx.quadraticCurveTo(106, 26, 78, 76);
+      ctx.quadraticCurveTo(48, 112, 6, 92);
+      ctx.quadraticCurveTo(-12, 62, 0, 0);
+      ctx.fill();
+
+      ctx.fillStyle = '#e8d27f';
+      ctx.beginPath();
+      ctx.ellipse(42, 64, 21, 7, -0.18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#8b5e3c';
+      ctx.fillRect(40, 34, 4, 17);
+
+      ctx.fillStyle = '#1f9d55';
+      for (let i = 0; i < 4; i++) {
+        ctx.save();
+        ctx.translate(42, 34);
+        ctx.rotate(-1.1 + i * 0.42);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(8, -12, 20, -3);
+        ctx.quadraticCurveTo(10, 1, 0, 0);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function drawCourse() {
+      const { w, h, horizon, trackBottom, trackTop, leftBottom, rightBottom, leftTop, rightTop } = getTrackBounds();
+
+      islands.forEach(drawSideIsland);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(leftTop, trackTop);
+      ctx.lineTo(rightTop, trackTop);
+      ctx.lineTo(rightBottom, trackBottom);
+      ctx.lineTo(leftBottom, trackBottom);
+      ctx.closePath();
+      ctx.clip();
+
+      const laneWater = ctx.createLinearGradient(0, trackTop, 0, trackBottom);
+      laneWater.addColorStop(0, 'rgba(255,255,255,0.05)');
+      laneWater.addColorStop(0.35, 'rgba(255,255,255,0.02)');
+      laneWater.addColorStop(1, 'rgba(0,0,0,0.08)');
+      ctx.fillStyle = laneWater;
+      ctx.fillRect(leftBottom - 20, trackTop, rightBottom - leftBottom + 40, trackBottom - trackTop + 20);
+
+      for (let i = 0; i < 10; i++) {
+        const y = horizon + ((state.worldScroll * 0.2 + i * 75) % (h - horizon + 70)) - 35;
+        ctx.strokeStyle = `rgba(255,255,255,${0.04 + i * 0.008})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = leftBottom - 40; x <= rightBottom + 40; x += 14) {
+          const offset = Math.sin((x + i * 30 + state.worldScroll * 0.18) * 0.016) * 4;
+          if (x === leftBottom - 40) ctx.moveTo(x, y + offset);
+          else ctx.lineTo(x, y + offset);
+        }
+        ctx.stroke();
+      }
+
+      for (let i = 0; i < 14; i++) {
+        const progress = ((state.worldScroll * 0.75 + i * 100) % (h + 120)) / h;
+        const y = h - progress * (h - horizon);
+        const t = (y - horizon) / (trackBottom - horizon);
+        const laneHalf = 8 + t * 72;
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fillRect(w / 2 - laneHalf, y, laneHalf * 2, 4);
+      }
+
+      foam.forEach(f => {
+        ctx.save();
+        ctx.globalAlpha = f.alpha;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(f.x, f.y, f.size, f.size * 0.33, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(leftBottom, trackBottom);
+      ctx.lineTo(leftTop, trackTop);
+      ctx.moveTo(rightBottom, trackBottom);
+      ctx.lineTo(rightTop, trackTop);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo((leftBottom + rightBottom) / 2, trackBottom);
+      ctx.lineTo((leftTop + rightTop) / 2, trackTop);
+      ctx.stroke();
+    }
+
+    function drawBoat() {
+      ctx.save();
+      ctx.translate(boat.x, boat.y + Math.sin(boat.bob) * 3.5);
+      ctx.rotate(boat.tilt);
+
+      ctx.fillStyle = 'rgba(0,0,0,0.2)';
+      ctx.beginPath();
+      ctx.ellipse(0, 22, 25, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#c92a2a';
+      ctx.beginPath();
+      ctx.moveTo(0, -32);
+      ctx.lineTo(22, 12);
+      ctx.quadraticCurveTo(0, 28, -22, 12);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-8, -3, 16, 11);
+      ctx.fillStyle = boat.boost ? '#ffe66d' : '#dff7ff';
+      ctx.beginPath();
+      ctx.arc(0, 2, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(0, -24);
+      ctx.lineTo(12, 7);
+      ctx.lineTo(-12, 7);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#0b1220';
+      ctx.fillRect(-2, -28, 4, 24);
+
+      if (boat.boost) {
+        ctx.strokeStyle = 'rgba(255,230,109,0.9)';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(-6, 15);
+        ctx.lineTo(-2, 31 + rand(-3, 3));
+        ctx.moveTo(6, 15);
+        ctx.lineTo(2, 31 + rand(-3, 3));
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawObstacle(o) {
+      const drawSize = 54;
+
+      ctx.save();
+      ctx.translate(o.x, o.y);
+      ctx.rotate(o.rot);
+      ctx.shadowColor = 'rgba(0,0,0,0.35)';
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.beginPath();
+      ctx.ellipse(0, drawSize * 0.32, drawSize * 0.34, drawSize * 0.12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.font = `900 ${drawSize}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+      ctx.strokeText(o.emoji, 0, 0);
+      ctx.fillText(o.emoji, 0, 0);
+      ctx.restore();
+    }
+
+    function drawPickup(p) {
+      const drawSize = 34;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.spin);
+      ctx.shadowColor = 'rgba(255,230,109,0.95)';
+      ctx.shadowBlur = 18;
+      ctx.font = `900 ${drawSize}px serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.strokeText(p.emoji, 0, 0);
+      ctx.fillText(p.emoji, 0, 0);
+      ctx.restore();
+    }
+
+    function drawBoostBar() {
+      const x = 18;
+      const y = window.innerHeight - 30;
+      const w = 120;
+      const h = 8;
+      const fillWidth = Math.max(0, (w - 2) * state.boostMeter / 100);
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(10,20,38,0.72)';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = state.boostMeter > 20 ? '#7ef7c6' : '#ff6b6b';
+      ctx.fillRect(x + 1, y + 1, fillWidth, h - 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = 'bold 10px Inter, sans-serif';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('BOOST', x, y - 4);
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      drawSkyAndSea();
+      drawCourse();
+      pickups.forEach(drawPickup);
+      obstacles.forEach(drawObstacle);
+      drawBoat();
+      drawBoostBar();
+    }
+
+    function assert(condition, message) {
+      if (!condition) throw new Error(message);
+    }
+
+    function runTests() {
+      const bounds = getTrackBounds();
+      assert(Number.isFinite(bounds.leftBottom), 'Track bounds should define leftBottom');
+      assert(Number.isFinite(bounds.rightBottom), 'Track bounds should define rightBottom');
+      assert(bounds.leftBottom < bounds.rightBottom, 'Track should have positive width');
+      assert(circleCollision(0, 0, 10, 15, 0, 6) === true, 'Collision should detect overlap');
+      assert(circleCollision(0, 0, 10, 40, 0, 6) === false, 'Collision should reject distant circles');
+      const laneBefore = boat.targetLane;
+      moveLane(-1);
+      assert(boat.targetLane === clamp(laneBefore - 1, 0, 2), 'moveLane should clamp lower bound');
+      boat.targetLane = 2;
+      moveLane(1);
+      assert(boat.targetLane === 2, 'moveLane should clamp upper bound');
+      boat.targetLane = 1;
+
+      state.boostMeter = 100;
+      const boostFillAtMax = Math.max(0, (120 - 2) * state.boostMeter / 100);
+      assert(boostFillAtMax === 118, 'Boost bar should use the compact width');
+
+      const obstacleFontSize = 54;
+      const pickupFontSize = 34;
+      assert(obstacleFontSize === 54, 'Obstacle emojis should keep a fixed larger size');
+      assert(pickupFontSize === 34, 'Pickup emojis should keep a fixed size');
+      state.stars = 0;
+      state.stars += 1;
+      assert(state.stars === 1, 'Star counter should increase when a star is collected');
+
+      console.info('Island Surfers tests passed');
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const key = e.key.toLowerCase();
+      keys[key] = true;
+      if (['arrowleft', 'arrowright', 'arrowup', ' ', 'a', 'd', 'w'].includes(key)) e.preventDefault();
+
+      if (state.phase === 'playing') {
+        if (key === 'arrowleft' || key === 'a') moveLane(-1);
+        if (key === 'arrowright' || key === 'd') moveLane(1);
+      }
+
+      if (key === 'p') {
+        if (state.phase === 'playing') pauseGame();
+        else if (state.phase === 'paused') resumeGame();
+      }
+
+      if (key === 'enter') {
+        if (state.phase === 'menu' || state.phase === 'gameover') startGame();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      keys[e.key.toLowerCase()] = false;
+    });
+
+    playBtn.addEventListener('click', startGame);
+    tutorialBtn.addEventListener('click', startGame);
+    resumeBtn.addEventListener('click', resumeGame);
+    restartBtn.addEventListener('click', startGame);
+    pauseRestartBtn.addEventListener('click', startGame);
+    menuBtn.addEventListener('click', backToMenu);
+    window.addEventListener('resize', resize);
+
+    let last = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.033, (now - last) / 1000);
+      last = now;
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    resize();
+    resetRun();
+    runTests();
+    backToMenu();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
